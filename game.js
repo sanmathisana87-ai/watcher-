@@ -285,29 +285,20 @@
       dy /= len;
     }
 
-    // Smooth acceleration & damping
-    p.vx += dx * p.accel * dt;
-    p.vy += dy * p.accel * dt;
-
-    const damping = Math.exp(-p.friction * dt);
-    if (dx === 0) p.vx *= damping;
-    if (dy === 0) p.vy *= damping;
-
-    const currentSpeed = Math.hypot(p.vx, p.vy);
-    if (currentSpeed > p.speed) {
-      p.vx = (p.vx / currentSpeed) * p.speed;
-      p.vy = (p.vy / currentSpeed) * p.speed;
-    }
+    // Uniform 360-degree velocity interpolation
+    const targetVx = dx * p.speed;
+    const targetVy = dy * p.speed;
+    const blend = 1 - Math.exp(-p.friction * dt);
+    p.vx += (targetVx - p.vx) * blend;
+    p.vy += (targetVy - p.vy) * blend;
 
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    // Resolve collisions with static obstacles
+    // Resolve collisions with static obstacles and clamp inside play-area walls
     for (const obs of state.obstacles) {
       resolveCircleRectCollision(p, obs);
     }
-
-    // Clamp player inside the clear play area
     p.x = Math.max(playArea.x + p.radius, Math.min(playArea.x + playArea.width - p.radius, p.x));
     p.y = Math.max(playArea.y + p.radius, Math.min(playArea.y + playArea.height - p.radius, p.y));
 
