@@ -35,6 +35,7 @@
     level: 1,
     score: 0,
     shardsCollected: 0,
+    gameOver: false,
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
     pointer: { active: false, id: null, x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
@@ -102,8 +103,27 @@
 
   window.addEventListener("resize", resizeCanvas);
 
+  function resetRun() {
+    state.elapsed = 0;
+    state.score = 0;
+    state.shardsCollected = 0;
+    state.gameOver = false;
+    state.player.x = playArea.x + 140;
+    state.player.y = LOGICAL_HEIGHT / 2;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.watcher.x = playArea.x + playArea.width - 170;
+    state.watcher.y = LOGICAL_HEIGHT / 2;
+    state.watcher.isMoving = false;
+    state.pointer.active = false;
+  }
+
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
+    if (key === "r" && state.gameOver) {
+      resetRun();
+      return;
+    }
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       e.preventDefault();
       state.keys.add(key);
@@ -119,6 +139,10 @@
   });
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (state.gameOver) {
+      resetRun();
+      return;
+    }
     const pos = toLogicalCoords(e.clientX, e.clientY);
     state.pointer.active = true;
     state.pointer.id = e.pointerId;
@@ -168,6 +192,9 @@
   }
 
   function update(dt) {
+    if (state.gameOver) {
+      return;
+    }
     state.elapsed += dt;
 
     let dx = 0;
@@ -241,6 +268,12 @@
       w.x = Math.max(playArea.x + w.radius, Math.min(playArea.x + playArea.width - w.radius, w.x));
       w.y = Math.max(playArea.y + w.radius, Math.min(playArea.y + playArea.height - w.radius, w.y));
     } else {
+      w.isMoving = false;
+    }
+
+    // Check capture collision
+    if (Math.hypot(p.x - w.x, p.y - w.y) <= p.radius + w.radius) {
+      state.gameOver = true;
       w.isMoving = false;
     }
 
@@ -332,6 +365,22 @@
   function drawWatcher() {
     const w = state.watcher;
     const pulse = 0.8 + Math.sin(state.elapsed * 3.2) * 0.2;
+
+    // Threatening pursuit sightline when hunting
+    if (w.isMoving) {
+      const p = state.player;
+      const dist = Math.hypot(p.x - w.x, p.y - w.y);
+      const proximity = Math.max(0.15, Math.min(0.65, 1 - dist / 600));
+      ctx.save();
+      ctx.strokeStyle = `rgba(217, 56, 58, ${proximity})`;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Threat aura
     const aura = ctx.createRadialGradient(w.x, w.y, 4, w.x, w.y, 88 * pulse);
@@ -485,6 +534,33 @@
     ctx.fillStyle = "rgba(111, 130, 120, 0.7)";
     ctx.fillText("WASD / ARROWS • MOUSE", playArea.x + playArea.width, hudY);
     ctx.textAlign = "left";
+
+    // 9. Lose state overlay
+    if (state.gameOver) {
+      ctx.fillStyle = "rgba(5, 7, 6, 0.82)";
+      ctx.fillRect(playArea.x, playArea.y, playArea.width, playArea.height);
+
+      ctx.strokeStyle = PALETTE.warningRed;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(playArea.x + 2, playArea.y + 2, playArea.width - 4, playArea.height - 4);
+
+      const cx = LOGICAL_WIDTH / 2;
+      const cy = LOGICAL_HEIGHT / 2;
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.warningRed;
+      ctx.font = "bold 36px 'Courier New', Courier, monospace";
+      ctx.fillText("CAPTURED", cx, cy - 36);
+
+      ctx.fillStyle = PALETTE.player;
+      ctx.font = "16px 'Courier New', Courier, monospace";
+      ctx.fillText(`THE WATCHER FOUND YOU  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`, cx, cy + 6);
+
+      ctx.fillStyle = PALETTE.grayGreenLight;
+      ctx.font = "14px 'Courier New', Courier, monospace";
+      ctx.fillText("PRESS [R] OR CLICK / TAP TO RETRY", cx, cy + 48);
+      ctx.textAlign = "left";
+    }
 
     ctx.restore();
   }
