@@ -27,9 +27,14 @@
     height: LOGICAL_HEIGHT - PLAY_MARGIN * 2,
   };
 
+  const TOTAL_PHASES = 20;
+
   const state = {
     lastTime: 0,
     elapsed: 0,
+    level: 1,
+    score: 0,
+    shardsCollected: 0,
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
     player: {
@@ -334,14 +339,44 @@
     ctx.lineTo(p.x + Math.cos(p.angle) * (p.radius + 8), p.y + Math.sin(p.angle) * (p.radius + 8));
     ctx.stroke();
 
-    // 8. Minimalist HUD
-    ctx.fillStyle = PALETTE.grayGreenLight;
-    ctx.font = "14px 'Courier New', Courier, monospace";
-    ctx.fillText("WATCHER // PHASE 2", playArea.x, playArea.y - 16);
+    // 8. Phase 3 HUD
+    const hudY = playArea.y - 16;
+    const totalShards = state.shards.length;
+    const mins = String(Math.floor(state.elapsed / 60)).padStart(2, "0");
+    const secs = String(Math.floor(state.elapsed % 60)).padStart(2, "0");
+    const phaseLabel = `PHASE ${String(state.level).padStart(2, "0")}/${TOTAL_PHASES}`;
 
+    ctx.font = "14px 'Courier New', Courier, monospace";
+    ctx.textAlign = "left";
+    ctx.fillStyle = PALETTE.player;
+    ctx.fillText(phaseLabel, playArea.x, hudY);
+
+    // 20-phase progress bar
+    const barX = playArea.x + 124;
+    const barY = hudY - 10;
+    const barW = 140;
+    const barH = 8;
+    ctx.fillStyle = PALETTE.grayGreenDark;
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = PALETTE.grayGreenLight;
+    ctx.fillRect(barX, barY, (barW * state.level) / TOTAL_PHASES, barH);
+    ctx.strokeStyle = PALETTE.grayGreenMid;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    // Elapsed time & Score
+    ctx.fillStyle = PALETTE.grayGreenLight;
+    ctx.fillText(`TIME ${mins}:${secs}`, barX + barW + 28, hudY);
+    ctx.fillText(`SCORE ${String(state.score).padStart(4, "0")}`, barX + barW + 148, hudY);
+
+    // Signal shards collected
+    ctx.fillStyle = PALETTE.shardLime;
+    ctx.fillText(`SHARDS ${state.shardsCollected}/${totalShards}`, barX + barW + 278, hudY);
+
+    // Controls hint
     ctx.textAlign = "right";
-    ctx.fillStyle = "rgba(111, 130, 120, 0.75)";
-    ctx.fillText("WASD / ARROWS TO MOVE  •  MOUSE TO AIM", playArea.x + playArea.width, playArea.y - 16);
+    ctx.fillStyle = "rgba(111, 130, 120, 0.7)";
+    ctx.fillText("WASD / ARROWS • MOUSE", playArea.x + playArea.width, hudY);
     ctx.textAlign = "left";
 
     ctx.restore();
