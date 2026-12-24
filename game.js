@@ -81,6 +81,7 @@
     score: 0,
     shardsCollected: 0,
     started: false,
+    transitionTimer: 0,
     gameOver: false,
     loseReason: "THE WATCHER FOUND YOU",
     levelCleared: false,
@@ -174,6 +175,7 @@
   function resetRun() {
     state.elapsed = 0;
     state.score = 0;
+    state.transitionTimer = 0;
     loadLevel(1);
   }
 
@@ -273,6 +275,10 @@
     if (!state.started || state.gameOver || state.levelCleared) {
       return;
     }
+    if (state.transitionTimer > 0) {
+      state.transitionTimer = Math.max(0, state.transitionTimer - dt);
+      return;
+    }
     state.elapsed += dt;
 
     let dx = 0;
@@ -352,6 +358,7 @@
     if (state.shardsCollected === state.shards.length) {
       if (state.level < LEVELS.length) {
         loadLevel(state.level + 1);
+        state.transitionTimer = 2.6;
       } else {
         state.levelCleared = true;
         w.isMoving = false;
@@ -672,6 +679,30 @@
       ctx.fillStyle = PALETTE.grayGreenLight;
       ctx.font = "14px 'Courier New', Courier, monospace";
       ctx.fillText("PRESS WASD / ARROWS / ENTER OR CLICK / TAP TO BEGIN", cx, cy + 72);
+      ctx.textAlign = "left";
+    } else if (state.transitionTimer > 0) {
+      ctx.fillStyle = "rgba(5, 7, 6, 0.84)";
+      ctx.fillRect(playArea.x, playArea.y, playArea.width, playArea.height);
+
+      ctx.strokeStyle = PALETTE.shardLime;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(playArea.x + 2, playArea.y + 2, playArea.width - 4, playArea.height - 4);
+
+      const cx = LOGICAL_WIDTH / 2;
+      const cy = LOGICAL_HEIGHT / 2;
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.shardLime;
+      ctx.font = "bold 34px 'Courier New', Courier, monospace";
+      ctx.fillText("LEVEL 1 CLEARED", cx, cy - 42);
+
+      ctx.fillStyle = PALETTE.player;
+      ctx.font = "16px 'Courier New', Courier, monospace";
+      ctx.fillText("ENTERING LEVEL 2 (PHASES 11–20)", cx, cy + 2);
+
+      ctx.fillStyle = PALETTE.warningRed;
+      ctx.font = "15px 'Courier New', Courier, monospace";
+      ctx.fillText("MORE SIGNAL SHARD TARGETS & MOVING HAZARDS AHEAD", cx, cy + 38);
       ctx.textAlign = "left";
     } else if (state.gameOver || state.levelCleared) {
       ctx.fillStyle = "rgba(5, 7, 6, 0.82)";
