@@ -53,6 +53,8 @@
       x: playArea.x + playArea.width - 170,
       y: LOGICAL_HEIGHT / 2,
       radius: 18,
+      speed: 155,
+      isMoving: false,
     },
     obstacles: [
       { x: 340, y: 170, w: 90, h: 150 },
@@ -218,6 +220,30 @@
 
     p.angle = Math.atan2(state.mouse.y - p.y, state.mouse.x - p.x);
 
+    // Watcher moves toward the player only when the player stops moving
+    const w = state.watcher;
+    const playerMoving = Math.hypot(p.vx, p.vy) > 12;
+    if (!playerMoving) {
+      const wdx = p.x - w.x;
+      const wdy = p.y - w.y;
+      const wDist = Math.hypot(wdx, wdy);
+      if (wDist > 1) {
+        w.x += (wdx / wDist) * w.speed * dt;
+        w.y += (wdy / wDist) * w.speed * dt;
+        w.isMoving = true;
+      } else {
+        w.isMoving = false;
+      }
+
+      for (const obs of state.obstacles) {
+        resolveCircleRectCollision(w, obs);
+      }
+      w.x = Math.max(playArea.x + w.radius, Math.min(playArea.x + playArea.width - w.radius, w.x));
+      w.y = Math.max(playArea.y + w.radius, Math.min(playArea.y + playArea.height - w.radius, w.y));
+    } else {
+      w.isMoving = false;
+    }
+
     // Update ambient dust motes
     for (const m of state.motes) {
       m.x += m.vx * dt;
@@ -316,9 +342,9 @@
     ctx.arc(w.x, w.y, 88 * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // Outer scan ring
-    ctx.strokeStyle = "rgba(217, 56, 58, 0.45)";
-    ctx.lineWidth = 1.5;
+    // Outer scan ring (intensifies when hunting)
+    ctx.strokeStyle = w.isMoving ? "rgba(217, 56, 58, 0.85)" : "rgba(217, 56, 58, 0.35)";
+    ctx.lineWidth = w.isMoving ? 2 : 1.5;
     ctx.beginPath();
     ctx.arc(w.x, w.y, w.radius + 8 + Math.sin(state.elapsed * 4) * 2, 0, Math.PI * 2);
     ctx.stroke();
