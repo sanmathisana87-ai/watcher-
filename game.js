@@ -7,6 +7,19 @@
   const LOGICAL_HEIGHT = 720;
   const PLAY_MARGIN = 48;
 
+  // Restrained Phase 2 Palette
+  const PALETTE = {
+    bg: "#050706",
+    grayGreenDark: "#1c2420",
+    grayGreenMid: "#38443e",
+    grayGreenLight: "#6f8278",
+    player: "#d9e6de",
+    warningRed: "#d9383a",
+    warningRedGlow: "rgba(217, 56, 58, 0.24)",
+    shardLime: "#a6ff4d",
+    shardLimeGlow: "rgba(166, 255, 77, 0.22)",
+  };
+
   const playArea = {
     x: PLAY_MARGIN,
     y: PLAY_MARGIN,
@@ -20,12 +33,31 @@
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
     player: {
-      x: LOGICAL_WIDTH / 2,
+      x: playArea.x + 140,
       y: LOGICAL_HEIGHT / 2,
-      radius: 10,
+      radius: 11,
       speed: 220,
       angle: 0,
     },
+    watcher: {
+      x: playArea.x + playArea.width - 170,
+      y: LOGICAL_HEIGHT / 2,
+      radius: 18,
+    },
+    obstacles: [
+      { x: 340, y: 170, w: 90, h: 150 },
+      { x: 600, y: 390, w: 130, h: 80 },
+      { x: 830, y: 160, w: 80, h: 140 },
+    ],
+    hazards: [
+      { x: 470, y: 270, w: 96, h: 96 },
+      { x: 760, y: 460, w: 110, h: 72 },
+    ],
+    shards: [
+      { x: 260, y: 140, radius: 9 },
+      { x: 640, y: 180, radius: 9 },
+      { x: 980, y: 540, radius: 9 },
+    ],
     motes: [],
   };
 
@@ -110,16 +142,131 @@
     }
   }
 
+  function drawObstacles() {
+    for (const obs of state.obstacles) {
+      ctx.fillStyle = PALETTE.grayGreenDark;
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+      ctx.strokeStyle = PALETTE.grayGreenLight;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+
+      // Subtle inner bevel
+      ctx.strokeStyle = "rgba(111, 130, 120, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(obs.x + 5, obs.y + 5, obs.w - 10, obs.h - 10);
+    }
+  }
+
+  function drawHazards() {
+    const pulse = 0.55 + Math.sin(state.elapsed * 4.5) * 0.25;
+    for (const haz of state.hazards) {
+      ctx.fillStyle = `rgba(217, 56, 58, ${0.12 * pulse})`;
+      ctx.fillRect(haz.x, haz.y, haz.w, haz.h);
+
+      // Warning diagonal stripes
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(haz.x, haz.y, haz.w, haz.h);
+      ctx.clip();
+      ctx.strokeStyle = `rgba(217, 56, 58, ${0.35 * pulse})`;
+      ctx.lineWidth = 2;
+      const step = 14;
+      for (let d = -haz.h; d < haz.w + haz.h; d += step) {
+        ctx.beginPath();
+        ctx.moveTo(haz.x + d, haz.y);
+        ctx.lineTo(haz.x + d - haz.h, haz.y + haz.h);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = PALETTE.warningRed;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(haz.x, haz.y, haz.w, haz.h);
+    }
+  }
+
+  function drawShards() {
+    for (let i = 0; i < state.shards.length; i++) {
+      const s = state.shards[i];
+      const bob = Math.sin(state.elapsed * 3 + i * 1.7) * 2.5;
+      const rot = state.elapsed * 1.4 + i;
+
+      // Soft lime glow
+      const glow = ctx.createRadialGradient(s.x, s.y + bob, 1, s.x, s.y + bob, 26);
+      glow.addColorStop(0, PALETTE.shardLimeGlow);
+      glow.addColorStop(1, "rgba(5, 7, 6, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y + bob, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating diamond shard
+      ctx.save();
+      ctx.translate(s.x, s.y + bob);
+      ctx.rotate(rot);
+      ctx.fillStyle = PALETTE.shardLime;
+      ctx.beginPath();
+      ctx.moveTo(0, -s.radius);
+      ctx.lineTo(s.radius * 0.72, 0);
+      ctx.lineTo(0, s.radius);
+      ctx.lineTo(-s.radius * 0.72, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawWatcher() {
+    const w = state.watcher;
+    const pulse = 0.8 + Math.sin(state.elapsed * 3.2) * 0.2;
+
+    // Threat aura
+    const aura = ctx.createRadialGradient(w.x, w.y, 4, w.x, w.y, 88 * pulse);
+    aura.addColorStop(0, PALETTE.warningRedGlow);
+    aura.addColorStop(1, "rgba(5, 7, 6, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, 88 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer scan ring
+    ctx.strokeStyle = "rgba(217, 56, 58, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.radius + 8 + Math.sin(state.elapsed * 4) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Angular Watcher body
+    ctx.fillStyle = "#16090a";
+    ctx.strokeStyle = PALETTE.warningRed;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(w.x, w.y - w.radius);
+    ctx.lineTo(w.x + w.radius, w.y);
+    ctx.lineTo(w.x, w.y + w.radius);
+    ctx.lineTo(w.x - w.radius, w.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Watching eye core
+    ctx.fillStyle = PALETTE.warningRed;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function render() {
     ctx.save();
     ctx.setTransform(canvas.width / LOGICAL_WIDTH, 0, 0, canvas.height / LOGICAL_HEIGHT, 0, 0);
 
-    // 1. Deep dark background
-    ctx.fillStyle = "#06080b";
+    // 1. Near-black background
+    ctx.fillStyle = PALETTE.bg;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    // 2. Subtle floor grid inside the play area
-    ctx.strokeStyle = "rgba(120, 140, 165, 0.045)";
+    // 2. Subtle muted gray-green floor grid inside the play area
+    ctx.strokeStyle = "rgba(90, 107, 99, 0.08)";
     ctx.lineWidth = 1;
     const gridSize = 48;
     ctx.beginPath();
@@ -134,20 +281,26 @@
     ctx.stroke();
 
     // 3. Clear play-area boundary
-    ctx.strokeStyle = "rgba(160, 175, 195, 0.22)";
+    ctx.strokeStyle = PALETTE.grayGreenMid;
     ctx.lineWidth = 2;
     ctx.strokeRect(playArea.x, playArea.y, playArea.width, playArea.height);
 
-    // 4. Flashlight cone
+    // 4. Environment & Entities
+    drawHazards();
+    drawObstacles();
+    drawShards();
+    drawWatcher();
+
+    // 5. Player Flashlight cone
     const p = state.player;
     const flicker = 0.96 + Math.sin(state.elapsed * 17) * 0.02 + Math.cos(state.elapsed * 7.3) * 0.02;
-    const coneLength = 340 * flicker;
-    const coneHalfAngle = 0.42;
+    const coneLength = 320 * flicker;
+    const coneHalfAngle = 0.4;
 
     const grad = ctx.createRadialGradient(p.x, p.y, 8, p.x, p.y, coneLength);
-    grad.addColorStop(0, "rgba(215, 225, 235, 0.28)");
-    grad.addColorStop(0.45, "rgba(170, 190, 210, 0.10)");
-    grad.addColorStop(1, "rgba(6, 8, 11, 0)");
+    grad.addColorStop(0, "rgba(217, 230, 222, 0.24)");
+    grad.addColorStop(0.45, "rgba(111, 130, 120, 0.09)");
+    grad.addColorStop(1, "rgba(5, 7, 6, 0)");
 
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -156,40 +309,38 @@
     ctx.closePath();
     ctx.fill();
 
-    // Subtle ambient aura around player
-    const aura = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 64);
-    aura.addColorStop(0, "rgba(190, 205, 220, 0.16)");
-    aura.addColorStop(1, "rgba(6, 8, 11, 0)");
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 64, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 5. Drifting dust motes
+    // 6. Drifting dust motes
     for (const m of state.motes) {
-      ctx.fillStyle = `rgba(180, 195, 210, ${m.alpha})`;
+      ctx.fillStyle = `rgba(142, 163, 152, ${m.alpha})`;
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 6. Player entity
-    ctx.fillStyle = "#d8e0ea";
+    // 7. Player entity (distinct pale silhouette + directional notch)
+    ctx.fillStyle = PALETTE.player;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#06080b";
+    ctx.strokeStyle = PALETTE.bg;
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 7. Minimalist HUD
-    ctx.fillStyle = "rgba(190, 200, 215, 0.65)";
+    ctx.strokeStyle = PALETTE.player;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(p.x + Math.cos(p.angle) * (p.radius + 2), p.y + Math.sin(p.angle) * (p.radius + 2));
+    ctx.lineTo(p.x + Math.cos(p.angle) * (p.radius + 8), p.y + Math.sin(p.angle) * (p.radius + 8));
+    ctx.stroke();
+
+    // 8. Minimalist HUD
+    ctx.fillStyle = PALETTE.grayGreenLight;
     ctx.font = "14px 'Courier New', Courier, monospace";
-    ctx.fillText("WATCHER // PHASE 1", playArea.x, playArea.y - 16);
+    ctx.fillText("WATCHER // PHASE 2", playArea.x, playArea.y - 16);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = "rgba(150, 165, 185, 0.5)";
+    ctx.fillStyle = "rgba(111, 130, 120, 0.75)";
     ctx.fillText("WASD / ARROWS TO MOVE  •  MOUSE TO AIM", playArea.x + playArea.width, playArea.y - 16);
     ctx.textAlign = "left";
 
