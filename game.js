@@ -719,18 +719,22 @@
       ctx.textAlign = "center";
       ctx.fillStyle = accent;
       ctx.font = "bold 36px 'Courier New', Courier, monospace";
-      ctx.fillText(state.levelCleared ? `PHASE ${String(state.level).padStart(2, "0")} CLEARED` : "CAPTURED", cx, cy - 36);
+      ctx.fillText(state.levelCleared ? "ALL 20 PHASES COMPLETE" : "CAPTURED", cx, cy - 36);
 
       ctx.fillStyle = PALETTE.player;
       ctx.font = "16px 'Courier New', Courier, monospace";
       const subtitle = state.levelCleared
-        ? `ALL SIGNAL SHARDS COLLECTED  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`
+        ? `YOU ESCAPED THE WATCHER  •  TIME ${mins}:${secs}  •  FINAL SCORE ${state.score}`
         : `${state.loseReason}  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`;
       ctx.fillText(subtitle, cx, cy + 6);
 
       ctx.fillStyle = PALETTE.grayGreenLight;
       ctx.font = "14px 'Courier New', Courier, monospace";
-      ctx.fillText("PRESS [R] OR CLICK / TAP TO RETRY", cx, cy + 48);
+      ctx.fillText(
+        state.levelCleared ? "PRESS [R] OR CLICK / TAP TO PLAY AGAIN" : "PRESS [R] OR CLICK / TAP TO RETRY",
+        cx,
+        cy + 48
+      );
       ctx.textAlign = "left";
     }
 
