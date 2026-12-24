@@ -67,9 +67,9 @@
       { x: 760, y: 460, w: 110, h: 72 },
     ],
     shards: [
-      { x: 260, y: 140, radius: 9 },
-      { x: 640, y: 180, radius: 9 },
-      { x: 980, y: 540, radius: 9 },
+      { x: 260, y: 140, radius: 9, collected: false },
+      { x: 640, y: 180, radius: 9, collected: false },
+      { x: 980, y: 540, radius: 9, collected: false },
     ],
     motes: [],
   };
@@ -116,6 +116,9 @@
     state.watcher.y = LOGICAL_HEIGHT / 2;
     state.watcher.isMoving = false;
     state.pointer.active = false;
+    for (const s of state.shards) {
+      s.collected = false;
+    }
   }
 
   window.addEventListener("keydown", (e) => {
@@ -271,6 +274,15 @@
       w.isMoving = false;
     }
 
+    // Check signal shard collection
+    for (const s of state.shards) {
+      if (!s.collected && Math.hypot(p.x - s.x, p.y - s.y) <= p.radius + s.radius) {
+        s.collected = true;
+        state.shardsCollected += 1;
+        state.score += 100;
+      }
+    }
+
     // Check capture collision
     if (Math.hypot(p.x - w.x, p.y - w.y) <= p.radius + w.radius) {
       state.gameOver = true;
@@ -334,6 +346,7 @@
   function drawShards() {
     for (let i = 0; i < state.shards.length; i++) {
       const s = state.shards[i];
+      if (s.collected) continue;
       const bob = Math.sin(state.elapsed * 3 + i * 1.7) * 2.5;
       const rot = state.elapsed * 1.4 + i;
 
