@@ -588,12 +588,16 @@
     ctx.lineTo(p.x + Math.cos(p.angle) * (p.radius + 8), p.y + Math.sin(p.angle) * (p.radius + 8));
     ctx.stroke();
 
-    // 8. Phase 3 HUD
+    // 8. Phase 3 / Phase 15 HUD (20-phase progress meter)
     const hudY = playArea.y - 16;
     const totalShards = state.shards.length;
     const mins = String(Math.floor(state.elapsed / 60)).padStart(2, "0");
     const secs = String(Math.floor(state.elapsed % 60)).padStart(2, "0");
-    const phaseLabel = `PHASE ${String(state.level).padStart(2, "0")}/${TOTAL_PHASES}`;
+
+    const basePhase = (state.level - 1) * 10 + 1;
+    const shardStep = totalShards > 0 ? Math.floor((state.shardsCollected / totalShards) * 9) : 0;
+    const currentPhase = state.levelCleared ? TOTAL_PHASES : Math.min(state.level * 10, basePhase + shardStep);
+    const phaseLabel = `PHASE ${String(currentPhase).padStart(2, "0")}/${TOTAL_PHASES}`;
 
     ctx.font = "14px 'Courier New', Courier, monospace";
     ctx.textAlign = "left";
@@ -607,8 +611,8 @@
     const barH = 8;
     ctx.fillStyle = PALETTE.grayGreenDark;
     ctx.fillRect(barX, barY, barW, barH);
-    ctx.fillStyle = PALETTE.grayGreenLight;
-    ctx.fillRect(barX, barY, (barW * state.level) / TOTAL_PHASES, barH);
+    ctx.fillStyle = PALETTE.shardLime;
+    ctx.fillRect(barX, barY, (barW * currentPhase) / TOTAL_PHASES, barH);
     ctx.strokeStyle = PALETTE.grayGreenMid;
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barY, barW, barH);
