@@ -37,6 +37,7 @@
     shardsCollected: 0,
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
+    pointer: { active: false, id: null, x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
     player: {
       x: playArea.x + 140,
       y: LOGICAL_HEIGHT / 2,
@@ -115,9 +116,34 @@
     state.keys.clear();
   });
 
-  canvas.addEventListener("mousemove", (e) => {
-    state.mouse = toLogicalCoords(e.clientX, e.clientY);
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = toLogicalCoords(e.clientX, e.clientY);
+    state.pointer.active = true;
+    state.pointer.id = e.pointerId;
+    state.pointer.x = pos.x;
+    state.pointer.y = pos.y;
+    state.mouse = pos;
+    canvas.setPointerCapture(e.pointerId);
   });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = toLogicalCoords(e.clientX, e.clientY);
+    state.mouse = pos;
+    if (state.pointer.active && e.pointerId === state.pointer.id) {
+      state.pointer.x = pos.x;
+      state.pointer.y = pos.y;
+    }
+  });
+
+  function endPointer(e) {
+    if (state.pointer.active && e.pointerId === state.pointer.id) {
+      state.pointer.active = false;
+      state.pointer.id = null;
+    }
+  }
+
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
 
   function resolveCircleRectCollision(circle, rect) {
     const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
@@ -149,13 +175,21 @@
     if (state.keys.has("a") || state.keys.has("arrowleft")) dx -= 1;
     if (state.keys.has("d") || state.keys.has("arrowright")) dx += 1;
 
-    if (dx !== 0 || dy !== 0) {
+    const p = state.player;
+    if (dx === 0 && dy === 0 && state.pointer.active) {
+      const pdx = state.pointer.x - p.x;
+      const pdy = state.pointer.y - p.y;
+      const pDist = Math.hypot(pdx, pdy);
+      if (pDist > 6) {
+        dx = pdx / pDist;
+        dy = pdy / pDist;
+      }
+    } else if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy);
       dx /= len;
       dy /= len;
     }
 
-    const p = state.player;
     // Smooth acceleration & damping
     p.vx += dx * p.accel * dt;
     p.vy += dy * p.accel * dt;
