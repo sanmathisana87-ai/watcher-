@@ -40,8 +40,8 @@
         { x: 830, y: 160, w: 80, h: 140 },
       ],
       hazards: [
-        { x: 470, y: 270, w: 96, h: 96 },
-        { x: 760, y: 460, w: 110, h: 72 },
+        { x: 470, y: 270, w: 96, h: 96, baseX: 470, baseY: 270, dx: 0, dy: 80, speed: 1.4, phase: 0 },
+        { x: 760, y: 460, w: 110, h: 72, baseX: 760, baseY: 460, dx: 90, dy: 0, speed: 1.2, phase: 1.5 },
       ],
       shards: [
         { x: 260, y: 140, radius: 9, collected: false },
@@ -61,9 +61,9 @@
         { x: 960, y: 130, w: 110, h: 70 },
       ],
       hazards: [
-        { x: 370, y: 440, w: 110, h: 80 },
-        { x: 660, y: 140, w: 90, h: 90 },
-        { x: 900, y: 480, w: 120, h: 75 },
+        { x: 370, y: 440, w: 110, h: 80, baseX: 370, baseY: 440, dx: 110, dy: 0, speed: 1.7, phase: 0 },
+        { x: 660, y: 140, w: 90, h: 90, baseX: 660, baseY: 140, dx: 0, dy: 120, speed: 1.9, phase: 1.1 },
+        { x: 900, y: 480, w: 120, h: 75, baseX: 900, baseY: 480, dx: 95, dy: 0, speed: 1.6, phase: 2.3 },
       ],
       shards: [
         { x: 200, y: 560, radius: 9, collected: false },
@@ -81,6 +81,7 @@
     score: 0,
     shardsCollected: 0,
     gameOver: false,
+    loseReason: "THE WATCHER FOUND YOU",
     levelCleared: false,
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
@@ -228,6 +229,14 @@
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
 
+  function circleIntersectsRect(circle, rect) {
+    const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+    const dx = circle.x - closestX;
+    const dy = circle.y - closestY;
+    return dx * dx + dy * dy <= circle.radius * circle.radius;
+  }
+
   function resolveCircleRectCollision(circle, rect) {
     const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
     const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
@@ -347,9 +356,25 @@
       return;
     }
 
+    // Update patrolling hazards and check collision
+    for (const haz of state.hazards) {
+      if (haz.speed) {
+        const offset = Math.sin(state.elapsed * haz.speed + (haz.phase || 0));
+        haz.x = haz.baseX + (haz.dx || 0) * offset;
+        haz.y = haz.baseY + (haz.dy || 0) * offset;
+      }
+      if (circleIntersectsRect(p, haz)) {
+        state.gameOver = true;
+        state.loseReason = "TERMINATED BY HAZARD";
+        w.isMoving = false;
+        return;
+      }
+    }
+
     // Check capture collision
     if (Math.hypot(p.x - w.x, p.y - w.y) <= p.radius + w.radius) {
       state.gameOver = true;
+      state.loseReason = "THE WATCHER FOUND YOU";
       w.isMoving = false;
     }
 
@@ -634,7 +659,7 @@
       ctx.font = "16px 'Courier New', Courier, monospace";
       const subtitle = state.levelCleared
         ? `ALL SIGNAL SHARDS COLLECTED  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`
-        : `THE WATCHER FOUND YOU  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`;
+        : `${state.loseReason}  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`;
       ctx.fillText(subtitle, cx, cy + 6);
 
       ctx.fillStyle = PALETTE.grayGreenLight;
