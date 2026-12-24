@@ -29,6 +29,51 @@
 
   const TOTAL_PHASES = 20;
 
+  const LEVELS = [
+    {
+      playerStart: { x: playArea.x + 90, y: LOGICAL_HEIGHT / 2 },
+      watcherStart: { x: playArea.x + playArea.width - 110, y: LOGICAL_HEIGHT / 2 },
+      watcherSpeed: 155,
+      obstacles: [
+        { x: 340, y: 170, w: 90, h: 150 },
+        { x: 600, y: 390, w: 130, h: 80 },
+        { x: 830, y: 160, w: 80, h: 140 },
+      ],
+      hazards: [
+        { x: 470, y: 270, w: 96, h: 96 },
+        { x: 760, y: 460, w: 110, h: 72 },
+      ],
+      shards: [
+        { x: 260, y: 140, radius: 9, collected: false },
+        { x: 640, y: 180, radius: 9, collected: false },
+        { x: 980, y: 540, radius: 9, collected: false },
+      ],
+    },
+    {
+      playerStart: { x: playArea.x + 80, y: playArea.y + 80 },
+      watcherStart: { x: playArea.x + playArea.width - 90, y: playArea.y + playArea.height - 90 },
+      watcherSpeed: 175,
+      obstacles: [
+        { x: 260, y: 140, w: 70, h: 210 },
+        { x: 480, y: 310, w: 170, h: 70 },
+        { x: 560, y: 120, w: 70, h: 130 },
+        { x: 780, y: 230, w: 80, h: 230 },
+        { x: 960, y: 130, w: 110, h: 70 },
+      ],
+      hazards: [
+        { x: 370, y: 440, w: 110, h: 80 },
+        { x: 660, y: 140, w: 90, h: 90 },
+        { x: 900, y: 480, w: 120, h: 75 },
+      ],
+      shards: [
+        { x: 200, y: 560, radius: 9, collected: false },
+        { x: 520, y: 210, radius: 9, collected: false },
+        { x: 720, y: 540, radius: 9, collected: false },
+        { x: 1080, y: 260, radius: 9, collected: false },
+      ],
+    },
+  ];
+
   const state = {
     lastTime: 0,
     elapsed: 0,
@@ -104,23 +149,30 @@
 
   window.addEventListener("resize", resizeCanvas);
 
-  function resetRun() {
-    state.elapsed = 0;
-    state.score = 0;
+  function loadLevel(levelNum) {
+    const def = LEVELS[levelNum - 1];
+    state.level = levelNum;
     state.shardsCollected = 0;
     state.gameOver = false;
     state.levelCleared = false;
-    state.player.x = playArea.x + 90;
-    state.player.y = LOGICAL_HEIGHT / 2;
+    state.player.x = def.playerStart.x;
+    state.player.y = def.playerStart.y;
     state.player.vx = 0;
     state.player.vy = 0;
-    state.watcher.x = playArea.x + playArea.width - 110;
-    state.watcher.y = LOGICAL_HEIGHT / 2;
+    state.watcher.x = def.watcherStart.x;
+    state.watcher.y = def.watcherStart.y;
+    state.watcher.speed = def.watcherSpeed;
     state.watcher.isMoving = false;
     state.pointer.active = false;
-    for (const s of state.shards) {
-      s.collected = false;
-    }
+    state.obstacles = def.obstacles.map((o) => ({ ...o }));
+    state.hazards = def.hazards.map((h) => ({ ...h }));
+    state.shards = def.shards.map((s) => ({ ...s, collected: false }));
+  }
+
+  function resetRun() {
+    state.elapsed = 0;
+    state.score = 0;
+    loadLevel(1);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -286,8 +338,12 @@
     }
 
     if (state.shardsCollected === state.shards.length) {
-      state.levelCleared = true;
-      w.isMoving = false;
+      if (state.level < LEVELS.length) {
+        loadLevel(state.level + 1);
+      } else {
+        state.levelCleared = true;
+        w.isMoving = false;
+      }
       return;
     }
 
@@ -572,7 +628,7 @@
       ctx.textAlign = "center";
       ctx.fillStyle = accent;
       ctx.font = "bold 36px 'Courier New', Courier, monospace";
-      ctx.fillText(state.levelCleared ? "PHASE 01 CLEARED" : "CAPTURED", cx, cy - 36);
+      ctx.fillText(state.levelCleared ? `PHASE ${String(state.level).padStart(2, "0")} CLEARED` : "CAPTURED", cx, cy - 36);
 
       ctx.fillStyle = PALETTE.player;
       ctx.font = "16px 'Courier New', Courier, monospace";
