@@ -61,3 +61,25 @@ body {
     rgba(0, 0, 0, 0.92) 100%
   );
 }
+
+.restart-btn {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 2;
+  padding: 5px 10px;
+  background-color: rgba(28, 36, 32, 0.85);
+  color: #8ea398;
+  border: 1px solid rgba(111, 130, 120, 0.45);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.restart-btn:hover {
+  color: #d9e6de;
+  border-color: #a6ff4d;
+  background-color: rgba(28, 36, 32, 0.98);
+}

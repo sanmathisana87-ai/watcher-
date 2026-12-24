@@ -1,6 +1,7 @@
 (() => {
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const restartBtn = document.getElementById("restartBtn");
 
   // Logical play-area dimensions (16:9)
   const LOGICAL_WIDTH = 1280;
@@ -176,7 +177,15 @@
     state.elapsed = 0;
     state.score = 0;
     state.transitionTimer = 0;
+    state.started = true;
     loadLevel(1);
+  }
+
+  if (restartBtn) {
+    restartBtn.addEventListener("click", () => {
+      resetRun();
+      canvas.focus();
+    });
   }
 
   window.addEventListener("keydown", (e) => {
