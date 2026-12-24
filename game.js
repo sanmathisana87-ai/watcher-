@@ -80,6 +80,7 @@
     level: 1,
     score: 0,
     shardsCollected: 0,
+    started: false,
     gameOver: false,
     loseReason: "THE WATCHER FOUND YOU",
     levelCleared: false,
@@ -178,6 +179,13 @@
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
+    if (!state.started) {
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "enter"].includes(key)) {
+        e.preventDefault();
+        state.started = true;
+      }
+      return;
+    }
     if (key === "r" && (state.gameOver || state.levelCleared)) {
       resetRun();
       return;
@@ -197,6 +205,10 @@
   });
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (!state.started) {
+      state.started = true;
+      return;
+    }
     if (state.gameOver || state.levelCleared) {
       resetRun();
       return;
@@ -258,7 +270,7 @@
   }
 
   function update(dt) {
-    if (state.gameOver || state.levelCleared) {
+    if (!state.started || state.gameOver || state.levelCleared) {
       return;
     }
     state.elapsed += dt;
@@ -632,8 +644,36 @@
     ctx.fillText("WASD / ARROWS • MOUSE", playArea.x + playArea.width, hudY);
     ctx.textAlign = "left";
 
-    // 9. Lose / Level Cleared overlays
-    if (state.gameOver || state.levelCleared) {
+    // 9. Opening / Lose / Level Cleared overlays
+    if (!state.started) {
+      ctx.fillStyle = "rgba(5, 7, 6, 0.84)";
+      ctx.fillRect(playArea.x, playArea.y, playArea.width, playArea.height);
+
+      ctx.strokeStyle = PALETTE.grayGreenMid;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(playArea.x + 2, playArea.y + 2, playArea.width - 4, playArea.height - 4);
+
+      const cx = LOGICAL_WIDTH / 2;
+      const cy = LOGICAL_HEIGHT / 2;
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.player;
+      ctx.font = "bold 40px 'Courier New', Courier, monospace";
+      ctx.fillText("WATCHER", cx, cy - 64);
+
+      ctx.fillStyle = PALETTE.shardLime;
+      ctx.font = "16px 'Courier New', Courier, monospace";
+      ctx.fillText("OBJECTIVE: COLLECT EVERY SIGNAL SHARD TO ADVANCE", cx, cy - 12);
+
+      ctx.fillStyle = PALETTE.warningRed;
+      ctx.font = "16px 'Courier New', Courier, monospace";
+      ctx.fillText("RULE: KEEP MOVING — THE WATCHER ADVANCES WHENEVER YOU STOP", cx, cy + 20);
+
+      ctx.fillStyle = PALETTE.grayGreenLight;
+      ctx.font = "14px 'Courier New', Courier, monospace";
+      ctx.fillText("PRESS WASD / ARROWS / ENTER OR CLICK / TAP TO BEGIN", cx, cy + 72);
+      ctx.textAlign = "left";
+    } else if (state.gameOver || state.levelCleared) {
       ctx.fillStyle = "rgba(5, 7, 6, 0.82)";
       ctx.fillRect(playArea.x, playArea.y, playArea.width, playArea.height);
 
