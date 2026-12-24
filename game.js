@@ -36,6 +36,7 @@
     score: 0,
     shardsCollected: 0,
     gameOver: false,
+    levelCleared: false,
     keys: new Set(),
     mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
     pointer: { active: false, id: null, x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2 },
@@ -108,11 +109,12 @@
     state.score = 0;
     state.shardsCollected = 0;
     state.gameOver = false;
-    state.player.x = playArea.x + 140;
+    state.levelCleared = false;
+    state.player.x = playArea.x + 90;
     state.player.y = LOGICAL_HEIGHT / 2;
     state.player.vx = 0;
     state.player.vy = 0;
-    state.watcher.x = playArea.x + playArea.width - 170;
+    state.watcher.x = playArea.x + playArea.width - 110;
     state.watcher.y = LOGICAL_HEIGHT / 2;
     state.watcher.isMoving = false;
     state.pointer.active = false;
@@ -123,7 +125,7 @@
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
-    if (key === "r" && state.gameOver) {
+    if (key === "r" && (state.gameOver || state.levelCleared)) {
       resetRun();
       return;
     }
@@ -142,7 +144,7 @@
   });
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (state.gameOver) {
+    if (state.gameOver || state.levelCleared) {
       resetRun();
       return;
     }
@@ -195,7 +197,7 @@
   }
 
   function update(dt) {
-    if (state.gameOver) {
+    if (state.gameOver || state.levelCleared) {
       return;
     }
     state.elapsed += dt;
@@ -281,6 +283,12 @@
         state.shardsCollected += 1;
         state.score += 100;
       }
+    }
+
+    if (state.shardsCollected === state.shards.length) {
+      state.levelCleared = true;
+      w.isMoving = false;
+      return;
     }
 
     // Check capture collision
@@ -548,12 +556,13 @@
     ctx.fillText("WASD / ARROWS • MOUSE", playArea.x + playArea.width, hudY);
     ctx.textAlign = "left";
 
-    // 9. Lose state overlay
-    if (state.gameOver) {
+    // 9. Lose / Level Cleared overlays
+    if (state.gameOver || state.levelCleared) {
       ctx.fillStyle = "rgba(5, 7, 6, 0.82)";
       ctx.fillRect(playArea.x, playArea.y, playArea.width, playArea.height);
 
-      ctx.strokeStyle = PALETTE.warningRed;
+      const accent = state.levelCleared ? PALETTE.shardLime : PALETTE.warningRed;
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
       ctx.strokeRect(playArea.x + 2, playArea.y + 2, playArea.width - 4, playArea.height - 4);
 
@@ -561,13 +570,16 @@
       const cy = LOGICAL_HEIGHT / 2;
 
       ctx.textAlign = "center";
-      ctx.fillStyle = PALETTE.warningRed;
+      ctx.fillStyle = accent;
       ctx.font = "bold 36px 'Courier New', Courier, monospace";
-      ctx.fillText("CAPTURED", cx, cy - 36);
+      ctx.fillText(state.levelCleared ? "PHASE 01 CLEARED" : "CAPTURED", cx, cy - 36);
 
       ctx.fillStyle = PALETTE.player;
       ctx.font = "16px 'Courier New', Courier, monospace";
-      ctx.fillText(`THE WATCHER FOUND YOU  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`, cx, cy + 6);
+      const subtitle = state.levelCleared
+        ? `ALL SIGNAL SHARDS COLLECTED  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`
+        : `THE WATCHER FOUND YOU  •  TIME ${mins}:${secs}  •  SCORE ${state.score}`;
+      ctx.fillText(subtitle, cx, cy + 6);
 
       ctx.fillStyle = PALETTE.grayGreenLight;
       ctx.font = "14px 'Courier New', Courier, monospace";
