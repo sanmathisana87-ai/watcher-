@@ -111,6 +111,10 @@
     state.keys.delete(e.key.toLowerCase());
   });
 
+  window.addEventListener("blur", () => {
+    state.keys.clear();
+  });
+
   canvas.addEventListener("mousemove", (e) => {
     state.mouse = toLogicalCoords(e.clientX, e.clientY);
   });
