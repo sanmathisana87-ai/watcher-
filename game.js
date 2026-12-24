@@ -40,8 +40,12 @@
     player: {
       x: playArea.x + 140,
       y: LOGICAL_HEIGHT / 2,
+      vx: 0,
+      vy: 0,
       radius: 11,
-      speed: 220,
+      speed: 240,
+      accel: 1800,
+      friction: 12,
       angle: 0,
     },
     watcher: {
@@ -111,6 +115,26 @@
     state.mouse = toLogicalCoords(e.clientX, e.clientY);
   });
 
+  function resolveCircleRectCollision(circle, rect) {
+    const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+    const dx = circle.x - closestX;
+    const dy = circle.y - closestY;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < circle.radius * circle.radius) {
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const overlap = circle.radius - dist;
+        circle.x += (dx / dist) * overlap;
+        circle.y += (dy / dist) * overlap;
+      } else {
+        // Fallback if center is inside rect
+        circle.x += circle.radius;
+      }
+    }
+  }
+
   function update(dt) {
     state.elapsed += dt;
 
@@ -128,8 +152,27 @@
     }
 
     const p = state.player;
-    p.x += dx * p.speed * dt;
-    p.y += dy * p.speed * dt;
+    // Smooth acceleration & damping
+    p.vx += dx * p.accel * dt;
+    p.vy += dy * p.accel * dt;
+
+    const damping = Math.exp(-p.friction * dt);
+    if (dx === 0) p.vx *= damping;
+    if (dy === 0) p.vy *= damping;
+
+    const currentSpeed = Math.hypot(p.vx, p.vy);
+    if (currentSpeed > p.speed) {
+      p.vx = (p.vx / currentSpeed) * p.speed;
+      p.vy = (p.vy / currentSpeed) * p.speed;
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    // Resolve collisions with static obstacles
+    for (const obs of state.obstacles) {
+      resolveCircleRectCollision(p, obs);
+    }
 
     // Clamp player inside the clear play area
     p.x = Math.max(playArea.x + p.radius, Math.min(playArea.x + playArea.width - p.radius, p.x));
